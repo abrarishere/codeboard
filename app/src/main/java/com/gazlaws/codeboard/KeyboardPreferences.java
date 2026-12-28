@@ -3,7 +3,6 @@ package com.gazlaws.codeboard;
 import android.content.ContextWrapper;
 import android.content.SharedPreferences;
 import android.content.res.Resources;
-import android.graphics.Color;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
 
@@ -50,7 +49,7 @@ public class KeyboardPreferences {
   }
 
   public int getVibrateLength() {
-    return Integer.parseInt(safeRead("vibrate_ms", String.valueOf(res.getInteger(R.integer.vibrate_length))));
+    return readIntPreference("vibrate_ms", R.integer.vibrate_length, 0, 1000);
   }
 
   public void setVibrateLength(int length) {
@@ -58,7 +57,7 @@ public class KeyboardPreferences {
   }
 
   public int getSoundVolume() {
-    return Integer.parseInt(safeRead("sound_volume", String.valueOf(res.getInteger(R.integer.sound_volume))));
+    return readIntPreference("sound_volume", R.integer.sound_volume, 0, 100);
   }
 
   public void setSoundVolume(int volume) {
@@ -66,7 +65,7 @@ public class KeyboardPreferences {
   }
 
   public int getSpacebarLayoutIndex() {
-    return Integer.parseInt(safeRead("spacebar_layout_index", "0"));
+    return readIntPreference("spacebar_layout_index", R.integer.spacebar_layout_index, 0, 4);
   }
 
   public void setSpacebarLayoutIndex(int index) {
@@ -74,7 +73,7 @@ public class KeyboardPreferences {
   }
 
   public int getRepeatInterval() {
-    return Integer.parseInt(safeRead("repeat_interval", String.valueOf(res.getInteger(R.integer.repeat_interval))));
+    return readIntPreference("repeat_interval", R.integer.repeat_interval, 10, 1000);
   }
 
   public void setRepeatInterval(int interval) {
@@ -82,8 +81,7 @@ public class KeyboardPreferences {
   }
 
   public int getInitialRepeatDelay() {
-    return Integer
-        .parseInt(safeRead("initial_repeat_delay", String.valueOf(res.getInteger(R.integer.initial_repeat_delay))));
+    return readIntPreference("initial_repeat_delay", R.integer.initial_repeat_delay, 50, 2000);
   }
 
   public void setInitialRepeatDelay(int delay) {
@@ -95,7 +93,7 @@ public class KeyboardPreferences {
   }
 
   public int getBgColor() {
-    return preferences.getInt("bgColor", Color.WHITE);
+    return preferences.getInt("bgColor", res.getInteger(R.integer.bg_color));
   }
 
   public void setFgColor(int color) {
@@ -103,19 +101,24 @@ public class KeyboardPreferences {
   }
 
   public int getFgColor() {
-    return preferences.getInt("fgColor", Color.BLACK);
+    return preferences.getInt("fgColor", res.getInteger(R.integer.fg_color));
   }
 
   public boolean isGradientEnabled() {
-    return preferences.getBoolean(KEY_GRADIENT_ENABLED, false);
+    return preferences.getBoolean(KEY_GRADIENT_ENABLED, res.getBoolean(R.bool.gradient_enabled));
   }
 
   public void setGradientEnabled(boolean enabled) {
     preferences.edit().putBoolean(KEY_GRADIENT_ENABLED, enabled).apply();
   }
 
+  public boolean isCustomGradientEnabled() {
+    return preferences.getBoolean("custom_gradient_enabled", false);
+  }
+
+
   public int getGradientStartColor() {
-    return preferences.getInt(KEY_GRADIENT_START_COLOR, Color.WHITE);
+    return preferences.getInt(KEY_GRADIENT_START_COLOR, res.getInteger(R.integer.gradient_start_color));
   }
 
   public void setGradientStartColor(int color) {
@@ -123,7 +126,7 @@ public class KeyboardPreferences {
   }
 
   public int getGradientEndColor() {
-    return preferences.getInt(KEY_GRADIENT_END_COLOR, Color.BLACK);
+    return preferences.getInt(KEY_GRADIENT_END_COLOR, res.getInteger(R.integer.gradient_end_color));
   }
 
   public void setGradientEndColor(int color) {
@@ -135,30 +138,30 @@ public class KeyboardPreferences {
   }
 
   public int getCustomButtonColor() {
-    return preferences.getInt(KEY_CUSTOM_BUTTON_COLOR, Color.BLACK);
+    return preferences.getInt(KEY_CUSTOM_BUTTON_COLOR, res.getInteger(R.integer.custom_button_color));
   }
 
   public boolean isCustomButtonColorEnabled() {
-    return preferences.getBoolean(KEY_CUSTOM_BUTTON_COLOR_ENABLED, false);
+    return preferences.getBoolean(KEY_CUSTOM_BUTTON_COLOR_ENABLED, res.getBoolean(R.bool.custom_button_color_enabled));
   }
 
   public float getButtonTransparency() {
-    int transparencyInt = preferences.getInt(KEY_BUTTON_TRANSPARENCY, 100); // Default value 100 (fully opaque)
-    return transparencyInt / 100f;
+    int transparencyInt = preferences.getInt(KEY_BUTTON_TRANSPARENCY, res.getInteger(R.integer.button_transparency)); // Default value 100 (fully opaque)
+    return Math.max(0, Math.min(100, transparencyInt)) / 100f;
   }
 
   public float getBgTransparency() {
-    int transparencyInt = preferences.getInt(KEY_BG_TRANSPARENCY, 100);
-    return transparencyInt / 100f;
+    int transparencyInt = preferences.getInt(KEY_BG_TRANSPARENCY, res.getInteger(R.integer.bg_transparency));
+    return Math.max(0, Math.min(100, transparencyInt)) / 100f;
   }
 
   public void setButtonTransparency(float transparency) {
-    int transparencyInt = (int) (transparency * 100);
+    int transparencyInt = Math.round(Math.max(0f, Math.min(1f, transparency)) * 100f);
     preferences.edit().putInt(KEY_BUTTON_TRANSPARENCY, transparencyInt).apply();
   }
 
   public void setBgTransparency(float transparency) {
-    int transparencyInt = (int) (transparency * 100);
+    int transparencyInt = Math.round(Math.max(0f, Math.min(1f, transparency)) * 100f);
     preferences.edit().putInt(KEY_BG_TRANSPARENCY, transparencyInt).apply();
   }
 
@@ -171,33 +174,39 @@ public class KeyboardPreferences {
   }
 
   public boolean isButtonBlurEffectEnabled() {
-    return preferences.getBoolean(KEY_BUTTON_BLUR_ENABLED, false);
+    return preferences.getBoolean(KEY_BUTTON_BLUR_ENABLED, res.getBoolean(R.bool.button_blur_effect));
   }
 
   public boolean isBgBlurEffectEnabled() {
-    return preferences.getBoolean(KEY_BG_BLUR_ENABLED, false);
+    return preferences.getBoolean(KEY_BG_BLUR_ENABLED, res.getBoolean(R.bool.bg_blur_effect));
   }
 
   public int getPortraitSize() {
-    return Integer.parseInt(safeRead("size_portrait", String.valueOf(res.getInteger(R.integer.size_portrait))));
+    return readIntPreference("size_portrait", R.integer.size_portrait, 15, 90);
   }
 
   public int getLandscapeSize() {
-    return Integer.parseInt(safeRead("size_landscape", String.valueOf(res.getInteger(R.integer.size_landscape))));
+    return readIntPreference("size_landscape", R.integer.size_landscape, 15, 90);
   }
 
   public int getSpaceBarSize() {
-    return preferences.getInt(KEY_SPACEBAR_SIZE, 40);
+    return Math.max(10, Math.min(100, preferences.getInt(KEY_SPACEBAR_SIZE, res.getInteger(R.integer.spacebar_size))));
   }
 
   public void setSpaceBarSize(int size) {
-    preferences.edit().putInt(KEY_SPACEBAR_SIZE, size).apply();
+    preferences.edit().putInt(KEY_SPACEBAR_SIZE, Math.max(10, Math.min(100, size))).apply();
   }
 
   public float getFontSizeAsSp() {
-    String fontSize = safeRead("font_size", String.valueOf(res.getInteger(R.integer.font_size)));
+    float fontSize;
+    try {
+      fontSize = Float.parseFloat(safeRead("font_size", String.valueOf(res.getInteger(R.integer.font_size))));
+    } catch (NumberFormatException exception) {
+      fontSize = res.getInteger(R.integer.font_size);
+    }
+    fontSize = Math.max(8f, Math.min(36f, fontSize));
     DisplayMetrics dm = res.getDisplayMetrics();
-    return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, Float.parseFloat(fontSize), dm);
+    return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, fontSize, dm);
   }
 
   public boolean isPreviewEnabled() {
@@ -233,7 +242,7 @@ public class KeyboardPreferences {
   }
 
   public String getCustomSymbolsSym() {
-    return read("input_symbols_sym", res.getString(R.string.input_symbols_sym_2));
+    return read("input_symbols_sym", res.getString(R.string.input_symbols_sym));
   }
 
   public void setCustomSymbolsSym(String symbols) {
@@ -241,7 +250,7 @@ public class KeyboardPreferences {
   }
 
   public String getCustomSymbolsSym2() {
-    return read("input_symbols_sym_2", res.getString(R.string.input_symbols_sym));
+    return read("input_symbols_sym_2", res.getString(R.string.input_symbols_sym_2));
   }
 
   public String getCustomSymbolsSym3() {
@@ -277,11 +286,11 @@ public class KeyboardPreferences {
   }
 
   public int getLayoutIndex() {
-    return Integer.parseInt(safeRead("layout", "0"));
+    return readIntPreference("layout", R.integer.keyboard_normal, 0, 4);
   }
 
   public int getThemeIndex() {
-    return Integer.parseInt(safeRead("theme", "0"));
+    return readIntPreference("theme", R.integer.theme, 0, 7);
   }
 
   public boolean getCustomTheme() {
@@ -320,6 +329,10 @@ public class KeyboardPreferences {
     return read("notification", res.getBoolean(R.bool.notification));
   }
 
+  public void setNotification(boolean enabled) {
+    write("notification", enabled);
+  }
+
   public Boolean getTopRowActions() {
     return read("top_row_actions", res.getBoolean(R.bool.top_row_actions));
   }
@@ -349,10 +362,21 @@ public class KeyboardPreferences {
     return preferences.getString(key, defaultValue);
   }
 
+  private int readIntPreference(String key, int defaultResource, int min, int max) {
+    String value = safeRead(key, String.valueOf(res.getInteger(defaultResource)));
+    int parsed;
+    try {
+      parsed = Integer.parseInt(value);
+    } catch (NumberFormatException exception) {
+      parsed = res.getInteger(defaultResource);
+    }
+    return Math.max(min, Math.min(max, parsed));
+  }
+
   private String safeRead(String key, String defaultValue) {
     String s = read(key, defaultValue);
     if (s == null) {
-      return "0";
+      return defaultValue;
     }
     return s;
   }

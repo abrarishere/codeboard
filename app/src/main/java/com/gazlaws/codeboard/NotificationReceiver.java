@@ -19,16 +19,16 @@ public class NotificationReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
-        String action = intent.getAction();
+        String action = intent == null ? null : intent.getAction();
         Log.i(getClass().getSimpleName(), "NotificationReceiver.onReceive called, action=" + action);
 
-        if (action.equals(ACTION_SHOW)) {
+        if (ACTION_SHOW.equals(action)) {
             InputMethodManager imm = (InputMethodManager)
                     context.getSystemService(Context.INPUT_METHOD_SERVICE);
-            if (imm != null) {
+            if (imm != null && mIME != null && mIME.mToken != null) {
                 imm.showSoftInputFromInputMethod(mIME.mToken, InputMethodManager.SHOW_FORCED);
             }
-        } else if (action.equals(ACTION_SETTINGS)) {
+        } else if (ACTION_SETTINGS.equals(action) && mIME != null) {
             //Seems to be disabled for android 12
 //            Intent it = new Intent(Intent.ACTION_CLOSE_SYSTEM_DIALOGS);
 //            context.sendBroadcast(it);

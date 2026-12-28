@@ -12,22 +12,23 @@ import android.content.res.Resources;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.inputmethodservice.InputMethodService;
-import android.inputmethodservice.KeyboardView;
 import android.os.Build;
 import android.os.Handler;
+import android.os.VibrationEffect;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.Vibrator;
 import android.util.Log;
 import android.view.KeyEvent;
 import android.view.View;
-import java.util.Random;
 import android.view.ViewConfiguration;
+import android.view.Window;
+import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethodManager;
-import android.util.Log;
-import android.media.MediaPlayer;
+import android.media.AudioAttributes;
+import android.media.SoundPool;
 import android.widget.Toast;
 
 import androidx.core.app.NotificationCompat;
@@ -40,14 +41,13 @@ import com.gazlaws.codeboard.layout.Key;
 import com.gazlaws.codeboard.layout.builder.KeyboardLayoutBuilder;
 import com.gazlaws.codeboard.layout.builder.KeyboardLayoutException;
 import com.gazlaws.codeboard.layout.ui.KeyboardLayoutView;
+import com.gazlaws.codeboard.layout.ui.KeyboardPressListener;
 import com.gazlaws.codeboard.layout.ui.KeyboardUiFactory;
 import com.gazlaws.codeboard.theme.ThemeDefinitions;
 import com.gazlaws.codeboard.theme.ThemeInfo;
 
 import java.util.Collection;
 import java.util.Objects;
-import java.util.Timer;
-import java.util.TimerTask;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
@@ -59,7 +59,7 @@ import static android.content.ClipDescription.MIMETYPE_TEXT_PLAIN;
  */
 
 public class CodeBoardIME extends InputMethodService
-    implements KeyboardView.OnKeyboardActionListener {
+    implements KeyboardPressListener {
   private static final String NOTIFICATION_CHANNEL_ID = "Codeboard";
   EditorInfo sEditorInfo;
   private boolean vibratorOn;
@@ -67,24 +67,31 @@ public class CodeBoardIME extends InputMethodService
   private int soundVolume;
   private int[] soundResources;
   private boolean soundOn;
+  private SoundPool soundPool;
+  private final List<Integer> loadedSoundIds = new ArrayList<>();
+  private final Random soundRandom = new Random();
+  private boolean soundPoolReady = false;
+  private final Handler mainHandler = new Handler(Looper.getMainLooper());
+  private Runnable longPressRunnable;
+  private Vibrator vibrator;
   private boolean shiftLock = false;
   private boolean ctrlLock = false;
   private boolean shift = false;
   private boolean ctrl = false;
   private int mKeyboardState = R.integer.keyboard_normal;
-  private Timer timerLongPress = null;
   private KeyboardUiFactory mKeyboardUiFactory = null;
   private KeyboardLayoutView mCurrentKeyboardLayoutView = null;
   private boolean longPressedSpaceButton = false;
 
-  private int currentLayoutIndex = 0; // Default to QWERTY (index 0)
+  private int currentLayoutIndex = 0;
+  private boolean layoutInitialized = false;
 
   @Override
   public void onKey(int primaryCode, int[] KeyCodes) {
     // NOTE: Long press goes second, this is onDown
     InputConnection ic = getCurrentInputConnection();
+    if (ic == null) return;
     char code = (char) primaryCode;
-    Log.i(getClass().getSimpleName(), "onKey: " + primaryCode);
 
     switch (primaryCode) {
       // First handle cases that don't use shift/ctrl meta modifiers
@@ -286,8 +293,6 @@ public class CodeBoardIME extends InputMethodService
         }
         if (ke != 0) {
 
-          Log.i(getClass().getSimpleName(), "onKey: keyEvent " + ke);
-
           /*
            * The if statement was added in order to prevent the space button
            * from having an action down event attached to it.
@@ -307,32 +312,80 @@ public class CodeBoardIME extends InputMethodService
           // For most users, this usage makes sense.
           // eg. (0 key) code 48 -> ke 7
           // If we handled '0' with a keyEvent, shift+0 would result in ')'
-          Log.i(getClass().getSimpleName(), "onKey: committext " + String.valueOf(code));
           ic.commitText(String.valueOf(code), 1);
         }
       }
     }
   }
 
-  private void playRandomSound() {
-    if (soundResources != null && soundResources.length > 0) {
-      Random random = new Random();
-      int randomIndex = random.nextInt(soundResources.length);
-      MediaPlayer mp = MediaPlayer.create(this, soundResources[randomIndex]);
-
-      mp.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
-        @Override
-        public void onCompletion(MediaPlayer mp) {
-          mp.release();
-        }
-      });
-
-      float volume = (float) soundVolume / 100; // 0.0f to 1.0f If the value is outside this range, the system will
-                                                // clamp it if it will be high the system will clamp it to 1.0f if it
-                                                // will be low the system will clamp it to 0.0f
-      mp.setVolume(volume, volume);
-      mp.start();
+  private void performVibration() {
+    if (!vibratorOn || vibrator == null || vibrateLength <= 0) return;
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      vibrator.vibrate(VibrationEffect.createOneShot(
+          vibrateLength, VibrationEffect.DEFAULT_AMPLITUDE));
+    } else {
+      //noinspection deprecation
+      vibrator.vibrate(vibrateLength);
     }
+  }
+
+  private void ensureSoundPool() {
+    if (!soundOn || soundPool != null) {
+      return;
+    }
+
+    AudioAttributes audioAttributes = new AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+        .build();
+    soundPool = new SoundPool.Builder()
+        .setMaxStreams(4)
+        .setAudioAttributes(audioAttributes)
+        .build();
+    soundPool.setOnLoadCompleteListener((pool, sampleId, status) -> {
+      if (status == 0) {
+        mainHandler.post(() -> {
+          if (soundPool != null) {
+            loadedSoundIds.add(sampleId);
+            soundPoolReady = true;
+          }
+        });
+      }
+    });
+
+    // Discover and load sound assets once, only if the user enables key sounds.
+    soundResources = getAllRawResources();
+    for (int resourceId : soundResources) {
+      soundPool.load(this, resourceId, 1);
+    }
+  }
+
+  private void playRandomSound() {
+    if (soundPool == null || !soundPoolReady || loadedSoundIds.isEmpty()) {
+      return;
+    }
+    int sampleId = loadedSoundIds.get(soundRandom.nextInt(loadedSoundIds.size()));
+    float volume = Math.max(0f, Math.min(1f, soundVolume / 100f));
+    soundPool.play(sampleId, volume, volume, 1, 0, 1f);
+  }
+
+  @Override
+  public void onCreate() {
+    super.onCreate();
+    vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+  }
+
+  @Override
+  public void onDestroy() {
+    clearLongPressTimer();
+    setNotification(false);
+    if (soundPool != null) {
+      soundPool.release();
+      soundPool = null;
+    }
+    loadedSoundIds.clear();
+    soundPoolReady = false;
+    super.onDestroy();
   }
 
   private int[] getAllRawResources() {
@@ -353,46 +406,51 @@ public class CodeBoardIME extends InputMethodService
   }
 
   public void onPress(final int primaryCode) {
-    soundResources = getAllRawResources();
     if (soundOn) {
+      ensureSoundPool();
       playRandomSound();
     }
 
-    if (vibratorOn) {
-      Vibrator vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
-      if (vibrator != null)
-        vibrator.vibrate(vibrateLength);
-    }
+    performVibration();
 
     clearLongPressTimer();
-    timerLongPress = new Timer();
-    timerLongPress.schedule(new TimerTask() {
-      @Override
-      public void run() {
-        try {
-          Handler uiHandler = new Handler(Looper.getMainLooper());
-          Runnable runnable = new Runnable() {
-            @Override
-            public void run() {
-              try {
-                CodeBoardIME.this.onKeyLongPress(primaryCode);
-              } catch (Exception e) {
-                Log.e(getClass().getSimpleName(), "uiHandler.run: " + e.getMessage(), e);
-              }
-            }
-          };
-          uiHandler.post(runnable);
-        } catch (Exception e) {
-          Log.e(getClass().getSimpleName(), "Timer.run: " + e.getMessage(), e);
-        }
+    longPressRunnable = () -> {
+      try {
+        CodeBoardIME.this.onKeyLongPress(primaryCode);
+      } catch (Exception e) {
+        Log.e(getClass().getSimpleName(), "onKeyLongPress: " + e.getMessage(), e);
       }
-    }, ViewConfiguration.getLongPressTimeout());
+    };
+    mainHandler.postDelayed(longPressRunnable, ViewConfiguration.getLongPressTimeout());
   }
 
   @Override
   public void onWindowHidden() {
     super.onWindowHidden();
     clearLongPressTimer();
+    resetModifierState();
+  }
+
+  @Override
+  public void onStartInput(EditorInfo attribute, boolean restarting) {
+    super.onStartInput(attribute, restarting);
+    clearLongPressTimer();
+    resetModifierState();
+    sEditorInfo = attribute;
+  }
+
+  @Override
+  public void onFinishInputView(boolean finishingInput) {
+    clearLongPressTimer();
+    resetModifierState();
+    super.onFinishInputView(finishingInput);
+  }
+
+  @Override
+  public void onFinishInput() {
+    clearLongPressTimer();
+    resetModifierState();
+    super.onFinishInput();
   }
 
   @Override
@@ -412,7 +470,9 @@ public class CodeBoardIME extends InputMethodService
     if ((primaryCode == 32) && (!longPressedSpaceButton)) {
 
       InputConnection ic = getCurrentInputConnection();
-      ic.commitText(String.valueOf((char) primaryCode), 1);
+      if (ic != null) {
+        ic.commitText(String.valueOf((char) primaryCode), 1);
+      }
     }
 
     longPressedSpaceButton = false;
@@ -420,32 +480,50 @@ public class CodeBoardIME extends InputMethodService
     clearLongPressTimer();
   }
 
+  @Override
+  public void onCancel(int primaryCode) {
+    clearLongPressTimer();
+    longPressedSpaceButton = false;
+
+    InputConnection ic = getCurrentInputConnection();
+    if (primaryCode == 16 && shift) {
+      shift = false;
+      shiftLock = false;
+      if (ic != null) {
+        ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_SHIFT_LEFT));
+      }
+      shiftKeyUpdateView();
+    } else if (primaryCode == 17 && ctrl) {
+      ctrl = false;
+      ctrlLock = false;
+      if (ic != null) {
+        ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_CTRL_LEFT));
+      }
+      controlKeyUpdateView();
+    }
+  }
+
   public void onKeyLongPress(int keyCode) {
     InputConnection ic = getCurrentInputConnection();
 
     if (keyCode == 32) { // Space button long press
-      if (currentLayoutIndex == 0) {
-        KeyboardPreferences sharedPreferences = new KeyboardPreferences(this);
-        currentLayoutIndex = sharedPreferences.getSpacebarLayoutIndex();
-        Toast.makeText(getApplicationContext(), "Specified layout activated", Toast.LENGTH_SHORT).show();
-      } else {
-        currentLayoutIndex = 0; // Switch to QWERTY
-Toast.makeText(getApplicationContext(), "Qwerty layout activated", Toast.LENGTH_SHORT).show();
-      }
-      onCreateInputView();
-
+      longPressedSpaceButton = true;
+      KeyboardPreferences preferences = new KeyboardPreferences(this);
+      int baseLayout = preferences.getLayoutIndex();
+      int alternateLayout = preferences.getSpacebarLayoutIndex();
+      currentLayoutIndex = currentLayoutIndex == baseLayout
+          ? alternateLayout : baseLayout;
+      String[] layoutNames = getResources().getStringArray(R.array.Layouts);
+      String activeLayout = currentLayoutIndex >= 0 && currentLayoutIndex < layoutNames.length
+          ? layoutNames[currentLayoutIndex] : layoutNames[0];
+      Toast.makeText(getApplicationContext(), activeLayout + " layout activated", Toast.LENGTH_SHORT).show();
       setInputView(onCreateInputView());
 
-      if (vibratorOn) {
-        Vibrator vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
-        if (vibrator != null) {
-          vibrator.vibrate(vibrateLength);
-        }
-      }
+      performVibration();
     }
 
     // Existing functionality for shift and ctrl
-    if (keyCode == 16) {
+    if (keyCode == 16 && ic != null) {
       shiftLock = !shiftLock;
       if (shiftLock) {
         shift = true;
@@ -457,7 +535,7 @@ Toast.makeText(getApplicationContext(), "Qwerty layout activated", Toast.LENGTH_
       shiftKeyUpdateView();
     }
 
-    if (keyCode == 17) {
+    if (keyCode == 17 && ic != null) {
       ctrlLock = !ctrlLock;
       if (ctrlLock) {
         ctrl = true;
@@ -472,7 +550,9 @@ Toast.makeText(getApplicationContext(), "Qwerty layout activated", Toast.LENGTH_
 
   public void onText(CharSequence text) {
     InputConnection ic = getCurrentInputConnection();
-    ic.commitText(text, 1);
+    if (ic != null && text != null) {
+      ic.commitText(text, 1);
+    }
     clearLongPressTimer();
   }
 
@@ -502,7 +582,12 @@ Toast.makeText(getApplicationContext(), "Qwerty layout activated", Toast.LENGTH_
       mKeyboardUiFactory = new KeyboardUiFactory(this, new KeyboardPreferences(this));
     }
     KeyboardPreferences sharedPreferences = new KeyboardPreferences(this);
+    if (!layoutInitialized) {
+      currentLayoutIndex = sharedPreferences.getLayoutIndex();
+      layoutInitialized = true;
+    }
     setNotification(sharedPreferences.getNotification());
+    applyBackgroundBlur(sharedPreferences);
 
     if (sharedPreferences.getCustomTheme()) {
       mKeyboardUiFactory.theme = getDefaultThemeInfo();
@@ -605,11 +690,14 @@ Toast.makeText(getApplicationContext(), "Qwerty layout activated", Toast.LENGTH_
         definitions.addClipboardActions(builder);
 
         ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-        if (clipboard.hasPrimaryClip()
+        if (clipboard != null && clipboard.hasPrimaryClip()
+            && clipboard.getPrimaryClipDescription() != null
             && clipboard.getPrimaryClipDescription().hasMimeType(MIMETYPE_TEXT_PLAIN)) {
           ClipData pr = clipboard.getPrimaryClip();
-          String s = pr.getItemAt(0).getText().toString();
-          builder.newRow().addKey(s);
+          CharSequence clipText = pr != null && pr.getItemCount() > 0
+              ? pr.getItemAt(0).coerceToText(this) : null;
+          String s = clipText == null ? "" : clipText.toString();
+          builder.newRow().addKey(s.isEmpty() ? "Nothing copied" : s).withOutputText(s);
         } else {
           builder.newRow().addKey("Nothing copied").withOutputText("");
         }
@@ -635,6 +723,29 @@ Toast.makeText(getApplicationContext(), "Qwerty layout activated", Toast.LENGTH_
     return null;
   }
 
+
+  private void applyBackgroundBlur(KeyboardPreferences preferences) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || getWindow() == null) return;
+    Window window = getWindow().getWindow();
+    if (window == null) return;
+
+    WindowManager.LayoutParams params = window.getAttributes();
+    if (preferences.isBgBlurEffectEnabled()) {
+      window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
+      int blurBehindRadius = Math.round(22f * getResources().getDisplayMetrics().density);
+      params.setBlurBehindRadius(blurBehindRadius);
+      params.dimAmount = 0.12f;
+      window.setAttributes(params);
+      window.setBackgroundBlurRadius(Math.round(14f * getResources().getDisplayMetrics().density));
+    } else {
+      window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
+      params.setBlurBehindRadius(0);
+      params.dimAmount = 0f;
+      window.setAttributes(params);
+      window.setBackgroundBlurRadius(0);
+    }
+  }
+
   @Override
   public void onUpdateExtractingVisibility(EditorInfo ei) {
     ei.imeOptions |= EditorInfo.IME_FLAG_NO_EXTRACT_UI;
@@ -644,23 +755,50 @@ Toast.makeText(getApplicationContext(), "Qwerty layout activated", Toast.LENGTH_
   @Override
   public void onStartInputView(EditorInfo attribute, boolean restarting) {
     super.onStartInputView(attribute, restarting);
+    clearLongPressTimer();
+    resetModifierState();
+    currentLayoutIndex = new KeyboardPreferences(this).getLayoutIndex();
+    layoutInitialized = true;
     setInputView(onCreateInputView());
     sEditorInfo = attribute;
   }
 
   public void controlKeyUpdateView() {
-    mCurrentKeyboardLayoutView.applyCtrlModifier(ctrl);
+    if (mCurrentKeyboardLayoutView != null) {
+      mCurrentKeyboardLayoutView.applyCtrlModifier(ctrl);
+    }
   }
 
   public void shiftKeyUpdateView() {
-    mCurrentKeyboardLayoutView.applyShiftModifier(shift);
+    if (mCurrentKeyboardLayoutView != null) {
+      mCurrentKeyboardLayoutView.applyShiftModifier(shift);
+    }
+  }
+
+  private void resetModifierState() {
+    InputConnection ic = getCurrentInputConnection();
+    if (ic != null) {
+      if (shift) {
+        ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_SHIFT_LEFT));
+      }
+      if (ctrl) {
+        ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_CTRL_LEFT));
+      }
+    }
+
+    shift = false;
+    shiftLock = false;
+    ctrl = false;
+    ctrlLock = false;
+    shiftKeyUpdateView();
+    controlKeyUpdateView();
   }
 
   private void clearLongPressTimer() {
-    if (timerLongPress != null) {
-      timerLongPress.cancel();
+    if (longPressRunnable != null) {
+      mainHandler.removeCallbacks(longPressRunnable);
+      longPressRunnable = null;
     }
-    timerLongPress = null;
   }
 
   private ThemeInfo setThemeByIndex(KeyboardPreferences keyboardPreferences, int index) {
@@ -693,6 +831,9 @@ Toast.makeText(getApplicationContext(), "Qwerty layout activated", Toast.LENGTH_
         break;
       case 6:
         themeInfo = ThemeDefinitions.Purple();
+        break;
+      case 7:
+        themeInfo = ThemeDefinitions.Red();
         break;
       default:
         themeInfo = ThemeDefinitions.Default();
@@ -732,6 +873,9 @@ Toast.makeText(getApplicationContext(), "Qwerty layout activated", Toast.LENGTH_
     NotificationManager mNotificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
 
     if (visible && mNotificationReceiver == null) {
+      if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) {
+        return;
+      }
       CharSequence text = "Keyboard notification enabled.";
       Log.i(getClass().getSimpleName(), "setNotification:" + text);
 
@@ -739,13 +883,22 @@ Toast.makeText(getApplicationContext(), "Qwerty layout activated", Toast.LENGTH_
       mNotificationReceiver = new NotificationReceiver(this);
       final IntentFilter pFilter = new IntentFilter(NotificationReceiver.ACTION_SHOW);
       pFilter.addAction(NotificationReceiver.ACTION_SETTINGS);
-      registerReceiver(mNotificationReceiver, pFilter);
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        registerReceiver(mNotificationReceiver, pFilter, Context.RECEIVER_NOT_EXPORTED);
+      } else {
+        registerReceiver(mNotificationReceiver, pFilter);
+      }
 
-      Intent notificationIntent = new Intent(NotificationReceiver.ACTION_SHOW);
-      PendingIntent contentIntent = PendingIntent.getBroadcast(getApplicationContext(), 1, notificationIntent, 0);
+      int pendingIntentFlags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+      Intent notificationIntent = new Intent(NotificationReceiver.ACTION_SHOW)
+          .setPackage(getPackageName());
+      PendingIntent contentIntent = PendingIntent.getBroadcast(
+          getApplicationContext(), 1, notificationIntent, pendingIntentFlags);
 
-      Intent configIntent = new Intent(NotificationReceiver.ACTION_SETTINGS);
-      PendingIntent configPendingIntent = PendingIntent.getBroadcast(getApplicationContext(), 2, configIntent, 0);
+      Intent configIntent = new Intent(NotificationReceiver.ACTION_SETTINGS)
+          .setPackage(getPackageName());
+      PendingIntent configPendingIntent = PendingIntent.getBroadcast(
+          getApplicationContext(), 2, configIntent, pendingIntentFlags);
 
       String title = "Show Codeboard Keyboard";
       String body = "Select this to open the keyboard. Disable in settings.";
@@ -770,10 +923,18 @@ Toast.makeText(getApplicationContext(), "Qwerty layout activated", Toast.LENGTH_
       // notificationId is a unique int for each notification that you must define
       notificationManager.notify(NOTIFICATION_ONGOING_ID, mBuilder.build());
 
-    } else if (!visible && mNotificationReceiver != null) {
-      mNotificationManager.cancel(NOTIFICATION_ONGOING_ID);
-      unregisterReceiver(mNotificationReceiver);
-      mNotificationReceiver = null;
+    } else if (!visible) {
+      if (mNotificationManager != null) {
+        mNotificationManager.cancel(NOTIFICATION_ONGOING_ID);
+      }
+      if (mNotificationReceiver != null) {
+        try {
+          unregisterReceiver(mNotificationReceiver);
+        } catch (IllegalArgumentException ignored) {
+          // Receiver was already unregistered by the system.
+        }
+        mNotificationReceiver = null;
+      }
     }
   }
 

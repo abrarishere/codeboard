@@ -1,22 +1,15 @@
-# [codeboard](https://play.google.com/store/apps/details?id=com.gazlaws.codeboard)
+# CodeBoard
 
-## Coding on your mobile device just got easier. No more switching between numbers, symbols and alphabets.
+A coding-focused Android keyboard (IME). This repository is a command-line-friendly modernization of [the original CodeBoard project by gazlaws](https://github.com/gazlaws-dev/codeboard).
 
-### Features:
-- Cut, copy, paste, select all
-- Tab
-- All the braces {[<(
-- ; / \ ! | &$ etc
-- No ads or IAP, made for students!
+## Features
 
----
-
-## Custom Features in This Fork
-
-- Custom gradient backgrounds for keyboard and buttons
-- Adjustable key press sound
-- Adjustable background blur and transparency for keyboard
-- Adjustable button transparency
-- Multiple custom themes
-- Enhanced personalization options
-
+- QWERTY, AZERTY, QWERTZ, Dvorak and Urdu layouts, with Space long-press to switch layouts.
+- Shift and Ctrl, with long-press to lock.
+- Esc, Tab and arrow keys, or select all, cut, copy and paste in the top row.
+- Symbols view with Home, End, Del, Page Up, Page Down and F1-F12.
+- Clipboard view (Ctrl, then SYM) with undo, redo and seven pinned snippets.
+- Customizable symbol rows.
+- Themes, custom colors, gradients, transparency, borders and optional blur.
+- Key sounds, vibration, character popups and adjustable keyboard size.
+- Optional persistent notification for opening the keyboard.

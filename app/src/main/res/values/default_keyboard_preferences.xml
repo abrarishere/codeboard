@@ -19,7 +19,7 @@
     <integer name="sound_volume">100</integer>
     <integer name="repeat_interval">60</integer>
     <integer name="initial_repeat_delay">200</integer>
-    <integer name="size_portrait">29</integer>
+    <integer name="size_portrait">32</integer>
     <integer name="size_landscape">60</integer>
     <integer name="button_transparency">100</integer>
     <integer name="bg_transparency">100</integer>
@@ -38,9 +38,9 @@
     <string name="input_symbols_sym_2"><![CDATA[\\|/[]{}<>:]]></string>
     <string name="input_symbols_sym_3" />
     <string name="input_symbols_sym_4" />
-<!--    <string name="input_symbols_sym_bottom">\?,\":;.\'</string>--><!-- 
+<!--    <string name="input_symbols_sym_bottom">\?,\":;.\'</string>--><!--
     <string name="pin1">Yourgmail@gmail.com</string> -->
-    <string name="pin1">legendabrar44@gmail.com</string>
+    <string name="pin1">mailinloop@gmail.com</string>
     <string name="pin2">git push</string>
     <string name="pin3">for(;;){\n\t}</string>
     <string name="pin4">if(){\n\t}</string>

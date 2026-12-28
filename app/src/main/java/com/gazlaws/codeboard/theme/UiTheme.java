@@ -5,7 +5,6 @@ import android.graphics.Paint;
 import android.graphics.Typeface;
 import androidx.core.graphics.ColorUtils;
 import com.gazlaws.codeboard.KeyboardPreferences;
-import android.graphics.BlurMaskFilter;
 
 public class UiTheme {
 
@@ -16,8 +15,8 @@ public class UiTheme {
     public float buttonBodyPadding = 5.0f;
     public Paint buttonBodyPaint;
     public float buttonBodyBorderRadius = 8.0f;
-    public float defaultBlurRadius = 5.0f; // Used for button body blur
-    public float defaultBgBlurRadius = 5.0f; // Could be used for background blur if needed
+    public float defaultBlurRadius = 5.0f;
+    public float defaultBgBlurRadius = 22.0f;
     public boolean enablePreview = false;
     public boolean enableBorder;
     public float portraitSize;
@@ -58,14 +57,12 @@ public class UiTheme {
         // Get blur effect enabled status from preferences
         boolean blurEnabled = preferences.isBgBlurEffectEnabled();
 
-        // Apply blur effect if enabled
-        if (blurEnabled) {
-            theme.buttonBodyPaint.setMaskFilter(new BlurMaskFilter(theme.defaultBlurRadius, BlurMaskFilter.Blur.NORMAL));
-        }
 
         // Background - darker border
         if (info.enableBorder) {
-            theme.backgroundColor = ColorUtils.blendARGB(theme.backgroundColor, Color.BLACK, 0.2f);
+            int backgroundAlpha = Color.alpha(theme.backgroundColor);
+            int darkenedBackground = ColorUtils.blendARGB(theme.backgroundColor, Color.BLACK, 0.2f);
+            theme.backgroundColor = ColorUtils.setAlphaComponent(darkenedBackground, backgroundAlpha);
         }
 
         // Button body

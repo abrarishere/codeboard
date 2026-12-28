@@ -1,319 +1,87 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
-    <PreferenceCategory android:title="View Keyboard">
-        <Preference
-            android:key="change_keyboard"
-            android:title="@string/change_keyboard" />
-        <EditTextPreference
-            android:imeOptions="flagNoExtractUi"
-            android:key="edit_dialog"
-            android:title="@string/reopen_hint" />
-    </PreferenceCategory>
-    <PreferenceCategory android:title="Features">
-        <SwitchPreferenceCompat
-            android:defaultValue="@bool/sound"
-            android:key="sound"
-            android:title="@string/sound_on_keypress" />
-        <SwitchPreferenceCompat
-            android:defaultValue="@bool/vibrate"
-            android:key="vibrate"
-            android:title="@string/vibrate_on_keypress" />
-        <EditTextPreference
-            android:defaultValue="@integer/vibrate_length"
-            android:dependency="vibrate"
-            android:imeOptions="flagNoExtractUi"
-            android:key="vibrate_ms"
-            android:title="Vibration Length (ms)"
-            app:useSimpleSummaryProvider="true" />
-        <EditTextPreference
-            android:defaultValue="@integer/repeat_interval"
-            android:dependency="sound"
-            android:imeOptions="flagNoExtractUi"
-            android:key="repeat_interval"
-            android:title="Repeat Interval"
-            app:useSimpleSummaryProvider="true" />
 
-        <EditTextPreference
-            android:defaultValue="@integer/initial_repeat_delay"
-            android:dependency="sound"
-            android:imeOptions="flagNoExtractUi"
-            android:key="initial_repeat_delay"
-            android:title="Initial Repeat Delay"
-            app:useSimpleSummaryProvider="true" />
-        <EditTextPreference
-            android:defaultValue="@integer/sound_volume"
-            android:dependency="sound"
-            android:imeOptions="flagNoExtractUi"
-            android:key="sound_volume"
-            android:title="Sound Volume"
-            app:useSimpleSummaryProvider="true" />
-        <EditTextPreference
-            android:defaultValue="@integer/font_size"
-            android:imeOptions="flagNoExtractUi"
-            android:key="font_size"
-            android:title="Font Size"
-            app:useSimpleSummaryProvider="true" />
-        <EditTextPreference
-            android:defaultValue="@integer/size_portrait"
-            android:imeOptions="flagNoExtractUi"
-            android:key="size_portrait"
-            android:title="@string/keyboard_size"
-            app:useSimpleSummaryProvider="true" />
-        <EditTextPreference
-            android:defaultValue="@integer/size_portrait"
-            android:imeOptions="flagNoExtractUi"
-            android:key="size_landscape"
-            android:title="@string/keyboard_size_landscape"
-            app:useSimpleSummaryProvider="true" />
-        <SwitchPreferenceCompat
-            android:defaultValue="@bool/preview"
-            android:key="preview"
-            android:title="@string/preview" />
-        <SwitchPreferenceCompat
-            android:defaultValue="@bool/notification"
-            android:title="Open keyboard using notification"
-            android:key="notification" />
+    <PreferenceCategory android:title="Keyboard">
+        <Preference android:key="change_keyboard" android:title="Enable / choose keyboard" android:summary="Open Android's keyboard picker" />
+        <Preference android:key="edit_dialog" android:title="Try the keyboard" android:summary="Open a small text field to test typing" />
+        <SwitchPreferenceCompat android:key="notification" android:title="Persistent keyboard notification" android:summary="Keep a notification shortcut for opening CodeBoard" android:defaultValue="@bool/notification" />
     </PreferenceCategory>
 
-
-    <PreferenceCategory
-        android:title="Appearance">
-
-        <SeekBarPreference
-            android:key="button_transparency"
-            android:title="Button Transparency"
-            android:defaultValue="@integer/button_transparency"
-            android:min="0"
-            android:max="100"
-            app:useSimpleSummaryProvider="true" />
-
-        <SwitchPreferenceCompat
-            android:key="button_blur_effect"
-            android:title="Enable Button Blur"
-            android:defaultValue="false" />
-
-        <SeekBarPreference
-            android:key="bg_transparency"
-            android:title="Background Transparency"
-            android:defaultValue="@integer/bg_transparency"
-            android:min="0"
-            android:max="100"
-            app:useSimpleSummaryProvider="true" />
-
-        <SeekBarPreference
-          android:key="spacebar_size"
-          android:title="Spacebar Size"
-          android:summary="Adjust the spacebar size"
-          android:defaultValue="@integer/spacebar_size"
-          android:min="0"
-          android:max="100"
-          app:useSimpleSummaryProvider="true" />
-
-        <SwitchPreferenceCompat
-            android:key="bg_blur_effect"
-            android:title="Enable Background Blur"
-            android:defaultValue="false" />
-
+    <PreferenceCategory android:title="Typing">
+        <SwitchPreferenceCompat android:key="sound" android:title="Key sounds" android:defaultValue="@bool/sound" />
+        <EditTextPreference android:key="sound_volume" android:title="Sound volume" android:defaultValue="@integer/sound_volume" android:dependency="sound" android:imeOptions="flagNoExtractUi" app:useSimpleSummaryProvider="true" />
+        <SwitchPreferenceCompat android:key="vibrate" android:title="Vibration" android:defaultValue="@bool/vibrate" />
+        <EditTextPreference android:key="vibrate_ms" android:title="Vibration duration (ms)" android:defaultValue="@integer/vibrate_length" android:dependency="vibrate" android:imeOptions="flagNoExtractUi" app:useSimpleSummaryProvider="true" />
+        <EditTextPreference android:key="repeat_interval" android:title="Key repeat interval (ms)" android:defaultValue="@integer/repeat_interval" android:imeOptions="flagNoExtractUi" app:useSimpleSummaryProvider="true" />
+        <EditTextPreference android:key="initial_repeat_delay" android:title="Initial repeat delay (ms)" android:defaultValue="@integer/initial_repeat_delay" android:imeOptions="flagNoExtractUi" app:useSimpleSummaryProvider="true" />
+        <SwitchPreferenceCompat android:key="preview" android:title="Character popups" android:summary="Show a character preview while a key is pressed" android:defaultValue="@bool/preview" />
     </PreferenceCategory>
 
-    <PreferenceCategory android:title="Colour">
-        <ListPreference
-            android:defaultValue="@integer/theme"
-            android:entries="@array/Themes"
-            android:entryValues="@array/ThemeValue"
-            android:key="theme"
-            android:title="Choose Theme"/>
-        <SwitchPreferenceCompat
-            android:defaultValue="false"
-            android:key="custom_theme"
-            android:title="Set Custom theme" />
-        <Preference
-            android:defaultValue="@integer/bg_color"
-            android:dependency="custom_theme"
-            android:key="bg_colour_picker"
-            android:title="Background colour" />
-        <Preference
-            android:defaultValue="@integer/fg_color"
-            android:dependency="custom_theme"
-            android:key="fg_colour_picker"
-            android:title="Foreground colour" />
-        <SwitchPreferenceCompat
-            android:defaultValue="@bool/gradient"
-            android:key="gradient_enabled"
-            android:title="@string/gradient_enable" />
-        <SwitchPreferenceCompat
-            android:dependency="gradient_enabled"
-            android:defaultValue="false"
-            android:key="custom_gradient_enabled"
-            android:title="Custom Gradient" />
-        <Preference
-            android:defaultValue="@integer/gradient_start_color"
-            android:dependency="gradient_enabled"
-            android:key="gradient_start_color_picker"
-            android:title="Gradient Start Color" />
-        <Preference
-            android:defaultValue="@integer/gradient_end_color"
-            android:dependency="gradient_enabled"
-            android:key="gradient_end_color_picker"
-            android:title="Gradient End Color" />
-        <SwitchPreferenceCompat
-            android:defaultValue="false"
-            android:key="custom_button_color_enabled"
-            android:title="Set Custom Button Color" />
-        <Preference
-            android:dependency="custom_button_color_enabled"
-            android:defaultValue="@integer/custom_button_color"
-            android:key="button_color_picker"
-            android:title="Button Color" />
-        <SwitchPreferenceCompat
-            android:defaultValue="@bool/borders"
-            android:key="borders"
-            android:title="@string/key_borders" />
-        <SwitchPreferenceCompat
-            android:defaultValue="@bool/navbar"
-            android:key="navbar"
-            android:title="Dynamic Navigation Bar" />
-        <SwitchPreferenceCompat
-            android:defaultValue="@bool/navbar_dark"
-            android:key="navbar_dark"
-            android:title="Navbar matches border color" />
+    <PreferenceCategory android:title="Keyboard size and layout">
+        <EditTextPreference android:key="size_portrait" android:title="Keyboard height · portrait" android:defaultValue="@integer/size_portrait" android:imeOptions="flagNoExtractUi" app:useSimpleSummaryProvider="true" />
+        <EditTextPreference android:key="size_landscape" android:title="Keyboard height · landscape" android:defaultValue="@integer/size_landscape" android:imeOptions="flagNoExtractUi" app:useSimpleSummaryProvider="true" />
+        <EditTextPreference android:key="font_size" android:title="Key label size" android:defaultValue="@integer/font_size" android:imeOptions="flagNoExtractUi" app:useSimpleSummaryProvider="true" />
+        <ListPreference android:key="layout" android:title="Letter layout" android:defaultValue="0" android:entries="@array/Layouts" android:entryValues="@array/Values" app:useSimpleSummaryProvider="true" />
+        <EditTextPreference android:key="spacebar_layout_index" android:title="Spacebar layout index" android:defaultValue="@integer/spacebar_layout_index" android:summary="0 QWERTY · 1 AZERTY · 2 Dvorak · 3 QWERTZ · 4 Urdu" android:imeOptions="flagNoExtractUi" />
+        <SeekBarPreference android:key="spacebar_size" android:title="Spacebar width" android:summary="Adjust the relative width of the spacebar" android:defaultValue="@integer/spacebar_size" android:min="10" android:max="100" app:showSeekBarValue="true" />
+        <SwitchPreferenceCompat android:key="top_row_actions" android:title="Use editing actions in top row" android:summary="Replace arrow keys with select, cut, copy and paste" android:defaultValue="@bool/top_row_actions" />
     </PreferenceCategory>
 
-    <PreferenceCategory android:title="Layout">
-        <ListPreference
-            android:defaultValue="0"
-            android:entries="@array/Layouts"
-            android:entryValues="@array/Values"
-            android:key="layout"
-            android:title="Set Keyboard Layout"
-            app:useSimpleSummaryProvider="true" />
-        <EditTextPreference
-            android:defaultValue="@integer/spacebar_layout_index"
-            android:imeOptions="flagNoExtractUi"
-            android:key="spacebar_layout_index"
-            min="0"
-            max="4"
-            android:title="Spacebar Layout Index"
-            android:summary="0: Qwerty, 1: Azerty, 2: Dvorak, 3: Qwertz, 4: Urdu"
-            app:useSimpleSummaryProvider="true" />
-        <SwitchPreferenceCompat
-            android:defaultValue="@bool/top_row_actions"
-            android:key="top_row_actions"
-            android:title="@string/top_row_actions" />
-        <EditTextPreference
-            android:defaultValue="@string/input_symbols_main"
-            android:imeOptions="flagNoExtractUi"
-            android:key="input_symbols_main"
-            android:title="Main keyboard [Top Row]:"
-            app:useSimpleSummaryProvider="true" />
-        <EditTextPreference
-            android:defaultValue="@string/input_symbols_main_2"
-            android:imeOptions="flagNoExtractUi"
-            android:key="input_symbols_main_2"
-            android:title="Main keyboard [Second Row]:"
-            app:useSimpleSummaryProvider="true" />
-        <EditTextPreference
-            android:defaultValue="@string/input_symbols_main_bottom"
-            android:imeOptions="flagNoExtractUi"
-            android:key="input_symbols_main_bottom"
-            android:title="Main+Sym keyboard [Bottom Row]:"
-            app:useSimpleSummaryProvider="true" />
-        <EditTextPreference
-            android:defaultValue="@string/input_symbols_sym"
-            android:imeOptions="flagNoExtractUi"
-            android:key="input_symbols_sym"
-            android:title="Sym keyboard [Top Row]:"
-            app:useSimpleSummaryProvider="true" />
-        <EditTextPreference
-            android:defaultValue="@string/input_symbols_sym_2"
-            android:imeOptions="flagNoExtractUi"
-            android:key="input_symbols_sym_2"
-            android:title="Sym keyboard [Second Row]:"
-            app:useSimpleSummaryProvider="true" />
-        <EditTextPreference
-            android:defaultValue="@string/input_symbols_sym_3"
-            android:imeOptions="flagNoExtractUi"
-            android:key="input_symbols_sym_3"
-            android:title="Sym keyboard [Third Row]:"
-            app:useSimpleSummaryProvider="true" />
-        <EditTextPreference
-            android:defaultValue="@string/input_symbols_sym_4"
-            android:imeOptions="flagNoExtractUi"
-            android:key="input_symbols_sym_4"
-            android:title="Sym keyboard [Fourth Row]:"
-            app:useSimpleSummaryProvider="true" />
+    <PreferenceCategory android:title="Symbols and shortcuts">
+        <EditTextPreference android:key="input_symbols_main" android:title="Main layout · top row" android:defaultValue="@string/input_symbols_main" android:summary="Enter one symbol per key" android:imeOptions="flagNoExtractUi" app:useSimpleSummaryProvider="true" />
+        <EditTextPreference android:key="input_symbols_main_2" android:title="Main layout · second row" android:defaultValue="@string/input_symbols_main_2" android:summary="Enter one symbol per key" android:imeOptions="flagNoExtractUi" app:useSimpleSummaryProvider="true" />
+        <EditTextPreference android:key="input_symbols_main_bottom" android:title="Main layout · bottom row" android:defaultValue="@string/input_symbols_main_bottom" android:summary="Enter one symbol per key" android:imeOptions="flagNoExtractUi" app:useSimpleSummaryProvider="true" />
+        <EditTextPreference android:key="input_symbols_sym" android:title="Symbols layout · top row" android:defaultValue="@string/input_symbols_sym" android:summary="Enter one symbol per key" android:imeOptions="flagNoExtractUi" app:useSimpleSummaryProvider="true" />
+        <EditTextPreference android:key="input_symbols_sym_2" android:title="Symbols layout · second row" android:defaultValue="@string/input_symbols_sym_2" android:summary="Enter one symbol per key" android:imeOptions="flagNoExtractUi" app:useSimpleSummaryProvider="true" />
+        <EditTextPreference android:key="input_symbols_sym_3" android:title="Symbols layout · third row" android:defaultValue="@string/input_symbols_sym_3" android:summary="Enter one symbol per key" android:imeOptions="flagNoExtractUi" app:useSimpleSummaryProvider="true" />
+        <EditTextPreference android:key="input_symbols_sym_4" android:title="Symbols layout · fourth row" android:defaultValue="@string/input_symbols_sym_4" android:summary="Enter one symbol per key" android:imeOptions="flagNoExtractUi" app:useSimpleSummaryProvider="true" />
     </PreferenceCategory>
-    <PreferenceCategory android:title="Clipboard [Ctrl+SYM]">
-        <EditTextPreference
-            android:defaultValue="@string/pin1"
-            android:imeOptions="flagNoExtractUi"
-            android:key="pin1"
-            android:title="Pin 1:"
-            app:useSimpleSummaryProvider="true" />
-        <EditTextPreference
-            android:defaultValue="@string/pin2"
-            android:imeOptions="flagNoExtractUi"
-            android:key="pin2"
-            android:title="Pin 2:"
-            app:useSimpleSummaryProvider="true" />
-        <EditTextPreference
-            android:defaultValue="@string/pin3"
-            android:imeOptions="flagNoExtractUi"
-            android:key="pin3"
-            android:title="Pin 3:"
-            app:useSimpleSummaryProvider="true" />
-        <EditTextPreference
-            android:defaultValue="@string/pin4"
-            android:imeOptions="flagNoExtractUi"
-            android:key="pin4"
-            android:title="Pin 4:"
-            app:useSimpleSummaryProvider="true" />
-        <EditTextPreference
-            android:defaultValue="@string/pin5"
-            android:imeOptions="flagNoExtractUi"
-            android:key="pin5"
-            android:title="Pin 5:"
-            app:useSimpleSummaryProvider="true" />
-        <EditTextPreference
-            android:defaultValue="@string/pin6"
-            android:imeOptions="flagNoExtractUi"
-            android:key="pin6"
-            android:title="Pin 6:"
-            app:useSimpleSummaryProvider="true" />
-        <EditTextPreference
-            android:defaultValue="@string/pin7"
-            android:imeOptions="flagNoExtractUi"
-            android:key="pin7"
-            android:title="Pin 7:"
-            app:useSimpleSummaryProvider="true" />
+
+    <PreferenceCategory android:title="Appearance">
+        <SeekBarPreference android:key="button_transparency" android:title="Key transparency" android:summary="0% transparent · 100% opaque" android:defaultValue="@integer/button_transparency" android:min="0" android:max="100" app:showSeekBarValue="true" />
+        <SeekBarPreference android:key="bg_transparency" android:title="Keyboard background opacity" android:summary="0% transparent · 100% opaque" android:defaultValue="@integer/bg_transparency" android:min="0" android:max="100" app:showSeekBarValue="true" />
+        <SwitchPreferenceCompat android:key="button_blur_effect" android:title="Soft key blur" android:summary="Adds a subtle blur to key surfaces; may use more battery" android:defaultValue="false" />
+        <SwitchPreferenceCompat android:key="bg_blur_effect" android:title="Background blur effect" android:summary="Blur the app behind the keyboard on supported Android 12+ devices" android:defaultValue="false" />
+        <SwitchPreferenceCompat android:key="borders" android:title="Key borders" android:defaultValue="@bool/borders" />
+        <SwitchPreferenceCompat android:key="navbar" android:title="Dynamic navigation bar" android:defaultValue="@bool/navbar" />
+        <SwitchPreferenceCompat android:key="navbar_dark" android:title="Navigation bar follows key border color" android:defaultValue="@bool/navbar_dark" android:dependency="navbar" />
     </PreferenceCategory>
-    <PreferenceCategory android:title="Restore">
-        <Preference
-            android:key="restore_default"
-            android:title="Reset to default" />
-        <Preference
-            android:key="restore_old"
-            android:title="Reset symbols to Old Codeboard layout" />
+
+    <PreferenceCategory android:title="Themes and colors">
+        <ListPreference android:key="theme" android:title="Keyboard theme" android:defaultValue="@integer/theme" android:entries="@array/Themes" android:entryValues="@array/ThemeValue" app:useSimpleSummaryProvider="true" />
+        <SwitchPreferenceCompat android:key="custom_theme" android:title="Use custom theme colors" android:summary="Customize the keyboard background and text colors" android:defaultValue="@bool/custom_theme" />
+        <Preference android:key="bg_colour_picker" android:title="Background color" android:dependency="custom_theme" />
+        <Preference android:key="fg_colour_picker" android:title="Text and icon color" android:dependency="custom_theme" />
+        <SwitchPreferenceCompat android:key="gradient_enabled" android:title="Key gradient" android:summary="Use a gradient instead of a flat key color" android:defaultValue="@bool/gradient_enabled" />
+        <SwitchPreferenceCompat android:key="custom_gradient_enabled" android:title="Use custom gradient colors" android:dependency="gradient_enabled" android:defaultValue="false" />
+        <Preference android:key="gradient_start_color_picker" android:title="Gradient start color" android:dependency="custom_gradient_enabled" />
+        <Preference android:key="gradient_end_color_picker" android:title="Gradient end color" android:dependency="custom_gradient_enabled" />
+        <SwitchPreferenceCompat android:key="custom_button_color_enabled" android:title="Custom key color" android:summary="Use one custom color for all keys" android:defaultValue="@bool/custom_button_color_enabled" />
+        <Preference android:key="button_color_picker" android:title="Choose key color" android:dependency="custom_button_color_enabled" />
     </PreferenceCategory>
-    <PreferenceCategory android:title="About">
-        <Preference android:title="Restart Tutorial">
-            <intent
-                android:action="android.intent.action.VIEW"
-                android:targetClass="com.gazlaws.codeboard.IntroActivity"
-                android:targetPackage="com.gazlaws.codeboard" />
+
+    <PreferenceCategory android:title="Clipboard pins · Ctrl + SYM">
+        <EditTextPreference android:key="pin1" android:title="Pin 1" android:defaultValue="@string/pin1" android:imeOptions="flagNoExtractUi" app:useSimpleSummaryProvider="true" />
+        <EditTextPreference android:key="pin2" android:title="Pin 2" android:defaultValue="@string/pin2" android:imeOptions="flagNoExtractUi" app:useSimpleSummaryProvider="true" />
+        <EditTextPreference android:key="pin3" android:title="Pin 3" android:defaultValue="@string/pin3" android:imeOptions="flagNoExtractUi" app:useSimpleSummaryProvider="true" />
+        <EditTextPreference android:key="pin4" android:title="Pin 4" android:defaultValue="@string/pin4" android:imeOptions="flagNoExtractUi" app:useSimpleSummaryProvider="true" />
+        <EditTextPreference android:key="pin5" android:title="Pin 5" android:defaultValue="@string/pin5" android:imeOptions="flagNoExtractUi" app:useSimpleSummaryProvider="true" />
+        <EditTextPreference android:key="pin6" android:title="Pin 6" android:defaultValue="@string/pin6" android:imeOptions="flagNoExtractUi" app:useSimpleSummaryProvider="true" />
+        <EditTextPreference android:key="pin7" android:title="Pin 7" android:defaultValue="@string/pin7" android:imeOptions="flagNoExtractUi" app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="Reset and about">
+        <Preference android:key="restore_default" android:title="Restore default settings" android:summary="Reset CodeBoard preferences and custom symbols" />
+        <Preference android:key="restore_old" android:title="Restore classic CodeBoard symbols" android:summary="Use the original symbol-row arrangement" />
+        <Preference android:title="Restart tutorial">
+            <intent android:action="android.intent.action.VIEW" android:targetClass="com.gazlaws.codeboard.IntroActivity" android:targetPackage="com.gazlaws.codeboard" />
         </Preference>
-        <Preference android:title="Rate on Google Play">
-            <intent
-                android:action="android.intent.action.VIEW"
-                android:data="market://details?id=com.gazlaws.codeboard" />
+        <Preference android:title="CodeBoard on GitHub" android:summary="Open the source code and report issues">
+            <intent android:action="android.intent.action.VIEW" android:data="https://github.com/abrarishere/codeboard" />
         </Preference>
-        <Preference
-            android:summary="@string/github_summary"
-            android:title="Open on GitHub">
-            <intent
-                android:action="android.intent.action.VIEW"
-              android:data="https://github.com/abrarishere/codeboard" />
+        <Preference android:title="Rate CodeBoard">
+            <intent android:action="android.intent.action.VIEW" android:data="market://details?id=com.gazlaws.codeboard" />
         </Preference>
     </PreferenceCategory>
 </PreferenceScreen>
